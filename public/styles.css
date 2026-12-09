@@ -224,6 +224,10 @@ code {
 
 .btn {
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
   border: 1px solid transparent;
   border-radius: 8px;
   padding: 9px 15px;
@@ -514,6 +518,50 @@ select:focus {
 .telemetry-col {
   position: sticky;
   top: 90px;
+}
+
+.verdict-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+
+.verdict-banner.is-human {
+  border-color: rgba(16, 185, 129, 0.55);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.verdict-banner.is-uncertain {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.verdict-banner.is-agent {
+  border-color: rgba(239, 68, 68, 0.65);
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.verdict-banner strong {
+  display: block;
+  font-family: var(--mono);
+  font-size: 1rem;
+}
+
+.verdict-score-wrap {
+  text-align: right;
+}
+
+.verdict-reasons {
+  margin: 0 0 12px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  min-height: 18px;
 }
 
 .signal-grid {

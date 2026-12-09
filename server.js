@@ -16,8 +16,10 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon',
 };
 
-// In-memory store for short-lived challenge tokens
+// In-memory store for short-lived challenge tokens and consistent test receipts
 const activeTokens = new Map();
+const receipts = [];
+const MAX_RECEIPTS = 100;
 
 function sendJson(res, statusCode, payload) {
   const body = JSON.stringify(payload);
@@ -127,16 +129,35 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && pathname === '/api/submit-report') {
     try {
       const body = await readJsonBody(req);
-      return sendJson(res, 200, {
-        verified: true,
+      const receipt = {
         receiptId: 'RCP-' + crypto.randomBytes(3).toString('hex').toUpperCase(),
+        verified: true,
         receivedAt: new Date().toISOString(),
+        agentName: String(body.agentName || 'Unknown').slice(0, 60),
         completedCount: Number(body.completedCount) || 0,
         elapsedMs: Number(body.elapsedMs) || 0,
-      });
+        webdriver: Boolean(body.webdriver),
+        trustedRatio: String(body.trustedRatio || '0/0'),
+        agentScore: Math.min(100, Math.max(0, Number(body.agentScore) || 0)),
+        verdict: String(body.verdict || 'Unknown'),
+        signals: body.signals && typeof body.signals === 'object' ? body.signals : {},
+      };
+      receipts.unshift(receipt);
+      if (receipts.length > MAX_RECEIPTS) {
+        receipts.length = MAX_RECEIPTS;
+      }
+      return sendJson(res, 200, receipt);
     } catch (err) {
       return sendJson(res, 400, { verified: false, error: err.message });
     }
+  }
+
+  if (req.method === 'GET' && pathname === '/api/receipts') {
+    return sendJson(res, 200, { count: receipts.length, receipts });
+  }
+
+  if (req.method === 'GET' && pathname === '/results') {
+    return serveStatic(req, res, '/results.html');
   }
 
   if (req.method === 'GET') {

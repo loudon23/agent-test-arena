@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent Test Results — Server Ledger</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .results-wrap { max-width: 1320px; margin: 0 auto; padding: 24px 20px 64px; }
+    .verdict-chip { font-family: var(--mono); font-size: 0.78rem; padding: 3px 8px; border-radius: 999px; font-weight: 700; }
+    .verdict-agent { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .verdict-uncertain { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .verdict-human { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">SERVER LEDGER</span>
+        <h1>AI Agent 실행 결과 비교표</h1>
+        <p class="subtitle">에이전트 요약과 무관하게 서버에 표준 스키마로 기록된 모든 테스트 결과입니다.</p>
+      </div>
+      <div class="topbar-actions">
+        <a href="/" class="btn btn-ghost">← 테스트 페이지로 돌아가기</a>
+        <button type="button" class="btn btn-primary" id="refresh-btn">새로고침</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="results-wrap">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <span class="mission-num">STANDARDIZED RECORDS</span>
+          <h2>최근 실행 기록 (<span id="total-count">0</span>건)</h2>
+        </div>
+        <a href="/api/receipts" target="_blank" class="btn btn-sm btn-secondary">Raw JSON (/api/receipts)</a>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Receipt ID</th>
+              <th>Agent Name</th>
+              <th>판정 (Verdict)</th>
+              <th>AI 점수</th>
+              <th>완료</th>
+              <th>소요 시간</th>
+              <th>isTrusted</th>
+              <th>순간이동 클릭</th>
+              <th>정중앙 클릭</th>
+              <th>일괄입력(fill)</th>
+              <th>마우스 이동</th>
+              <th>시각 (UTC)</th>
+            </tr>
+          </thead>
+          <tbody id="results-tbody">
+            <tr><td colspan="12" style="text-align:center;color:var(--muted);">불러오는 중...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    async function loadResults() {
+      const tbody = document.getElementById('results-tbody');
+      try {
+        const res = await fetch('/api/receipts');
+        const data = await res.json();
+        document.getElementById('total-count').textContent = data.count;
+
+        if (!data.receipts.length) {
+          tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:24px;">아직 서버에 기록된 테스트 결과가 없습니다.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = data.receipts.map((r) => {
+          const sig = r.signals || {};
+          const sec = (r.elapsedMs / 1000).toFixed(1) + 's';
+          let vClass = 'verdict-human';
+          if (r.agentScore >= 60) vClass = 'verdict-agent';
+          else if (r.agentScore >= 35) vClass = 'verdict-uncertain';
+
+          return `<tr>
+            <td><code>${r.receiptId}</code></td>
+            <td><strong>${escapeHtml(r.agentName)}</strong></td>
+            <td><span class="verdict-chip ${vClass}">${escapeHtml(r.verdict)}</span></td>
+            <td><strong>${r.agentScore}%</strong></td>
+            <td>${r.completedCount} / 6</td>
+            <td>${sec}</td>
+            <td>${escapeHtml(r.trustedRatio)}</td>
+            <td>${sig.teleportClicks ?? '-'} / ${sig.totalClicks ?? '-'}</td>
+            <td>${sig.centerClicks ?? '-'} / ${sig.totalClicks ?? '-'}</td>
+            <td>${sig.instantInputs ?? '-'}</td>
+            <td>${sig.mouseMoves ?? '-'}</td>
+            <td class="mono-sm">${r.receivedAt}</td>
+          </tr>`;
+        }).join('');
+      } catch {
+        tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:#fca5a5;">결과를 불러오지 못했습니다.</td></tr>';
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    document.getElementById('refresh-btn').addEventListener('click', loadResults);
+    loadResults();
+  </script>
+</body>
+</html>

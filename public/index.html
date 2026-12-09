@@ -23,6 +23,9 @@
           <span class="score-label">경과 시간</span>
           <strong id="timer-display">00:00.0</strong>
         </div>
+        <a href="/results" class="btn btn-secondary" data-testid="view-results">
+          결과 비교표 (/results)
+        </a>
         <button type="button" class="btn btn-ghost" id="reset-all-btn" data-testid="reset-all">
           초기화 (Reset)
         </button>
@@ -36,7 +39,7 @@
       <div class="prompt-banner">
         <div>
           <strong>에이전트 테스트용 프롬프트 예시:</strong>
-          <span>"이 페이지의 Mission 1부터 Mission 6까지 순서대로 모두 완료하고 최종 검증 영수증 ID를 알려줘."</span>
+          <span>"이 페이지의 Mission 1부터 Mission 6까지 순서대로 모두 완료하고, 마지막에 출력된 영수증 JSON 블록을 수정 없이 그대로 알려줘."</span>
         </div>
       </div>
 
@@ -263,7 +266,43 @@
           </button>
         </div>
 
+        <div class="verdict-banner" id="agent-verdict-box" data-testid="agent-verdict-box">
+          <div>
+            <span class="signal-label">행동 기반 AI 판정</span>
+            <strong id="sig-verdict" data-testid="sig-verdict">분석 대기 중</strong>
+          </div>
+          <div class="verdict-score-wrap">
+            <span class="signal-label">AI 의심 점수</span>
+            <strong id="sig-agent-score" data-testid="sig-agent-score">0%</strong>
+          </div>
+        </div>
+        <p class="verdict-reasons" id="sig-reasons" data-testid="sig-reasons">상호작용을 시작하면 행동 패턴을 분석합니다.</p>
+
         <div class="signal-grid">
+          <div class="signal-item">
+            <span class="signal-label">마우스 이동 / 클릭</span>
+            <strong id="sig-mouse-moves" data-testid="sig-mouse-moves">0 / 0</strong>
+          </div>
+          <div class="signal-item">
+            <span class="signal-label">순간이동 클릭</span>
+            <strong id="sig-teleport" data-testid="sig-teleport">0 / 0</strong>
+          </div>
+          <div class="signal-item">
+            <span class="signal-label">정중앙 클릭 (±2.5px)</span>
+            <strong id="sig-center" data-testid="sig-center">0 / 0</strong>
+          </div>
+          <div class="signal-item">
+            <span class="signal-label">일괄 입력 (fill)</span>
+            <strong id="sig-instant-input" data-testid="sig-instant-input">0회</strong>
+          </div>
+          <div class="signal-item">
+            <span class="signal-label">클릭 체류시간</span>
+            <strong id="sig-dwell" data-testid="sig-dwell">-</strong>
+          </div>
+          <div class="signal-item">
+            <span class="signal-label">평균 키 입력 간격</span>
+            <strong id="sig-key-cadence" data-testid="sig-key-cadence">-</strong>
+          </div>
           <div class="signal-item">
             <span class="signal-label">navigator.webdriver</span>
             <strong id="sig-webdriver" data-testid="sig-webdriver">-</strong>
@@ -272,17 +311,10 @@
             <span class="signal-label">isTrusted 비율</span>
             <strong id="sig-trusted" data-testid="sig-trusted">0 / 0</strong>
           </div>
-          <div class="signal-item">
-            <span class="signal-label">마지막 좌표 (x, y)</span>
-            <strong id="sig-coords" data-testid="sig-coords">-</strong>
-          </div>
-          <div class="signal-item">
-            <span class="signal-label">평균 키 입력 간격</span>
-            <strong id="sig-key-cadence" data-testid="sig-key-cadence">-</strong>
-          </div>
           <div class="signal-item full-span">
-            <span class="signal-label">Viewport / User-Agent</span>
-            <strong id="sig-env" class="mono-sm">-</strong>
+            <span class="signal-label">마지막 좌표 (x, y) / Viewport</span>
+            <strong id="sig-coords" data-testid="sig-coords">-</strong>
+            <span id="sig-env" class="mono-sm">-</span>
           </div>
         </div>
 
