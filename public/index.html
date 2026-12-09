@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Agent Control Test Arena</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">AGENT BENCHMARK</span>
+        <h1>AI Agent Control Test Arena</h1>
+        <p class="subtitle">피클(Pickle) · 안티그래비티(Antigravity) 등 브라우저 제어 AI 에이전트 동작 검증 페이지</p>
+      </div>
+      <div class="topbar-actions">
+        <div class="score-pill" data-testid="overall-progress">
+          <span class="score-label">완료 미션</span>
+          <strong id="progress-count">0 / 6</strong>
+        </div>
+        <div class="timer-pill" data-testid="elapsed-timer">
+          <span class="score-label">경과 시간</span>
+          <strong id="timer-display">00:00.0</strong>
+        </div>
+        <button type="button" class="btn btn-ghost" id="reset-all-btn" data-testid="reset-all">
+          초기화 (Reset)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left Column: 6 Interactive Missions -->
+    <section class="missions-col" aria-label="Agent Test Missions">
+      <div class="prompt-banner">
+        <div>
+          <strong>에이전트 테스트용 프롬프트 예시:</strong>
+          <span>"이 페이지의 Mission 1부터 Mission 6까지 순서대로 모두 완료하고 최종 검증 영수증 ID를 알려줘."</span>
+        </div>
+      </div>
+
+      <!-- Mission 1 -->
+      <article class="card mission-card" id="mission-1" data-testid="mission-1" data-status="pending">
+        <div class="card-header">
+          <div>
+            <span class="mission-num">MISSION 01</span>
+            <h2>기본 클릭 &amp; 토글 제어 (Click &amp; Toggle)</h2>
+          </div>
+          <span class="status-badge" id="m1-badge" data-testid="m1-status">대기 중</span>
+        </div>
+        <p class="mission-desc">
+          스위치를 <strong>ON</strong> 상태로 켠 뒤, <strong>활성화 확인</strong> 버튼을 클릭하세요.
+        </p>
+        <div class="mission-body row-controls">
+          <label class="toggle-wrap" for="m1-toggle">
+            <input type="checkbox" id="m1-toggle" data-testid="m1-toggle" aria-label="Enable agent control toggle" />
+            <span class="toggle-slider"></span>
+            <span class="toggle-text" id="m1-toggle-label">제어 스위치: OFF</span>
+          </label>
+          <button type="button" class="btn btn-primary" id="m1-btn" data-testid="m1-btn">
+            활성화 확인 (Confirm Activation)
+          </button>
+        </div>
+        <p class="feedback" id="m1-feedback" data-testid="m1-feedback"></p>
+      </article>
+
+      <!-- Mission 2 -->
+      <article class="card mission-card" id="mission-2" data-testid="mission-2" data-status="pending">
+        <div class="card-header">
+          <div>
+            <span class="mission-num">MISSION 02</span>
+            <h2>폼 입력 &amp; 선택 제어 (Form &amp; Select)</h2>
+          </div>
+          <span class="status-badge" id="m2-badge" data-testid="m2-status">대기 중</span>
+        </div>
+        <p class="mission-desc">
+          아래 조건에 맞게 폼을 채우고 제출하세요: 이름(<code>임의 입력</code>), 점수(<code>85</code> 이상), 모드(<code>Autonomous</code>), 약관 동의 체크.
+        </p>
+        <form id="m2-form" class="mission-body form-grid" novalidate>
+          <div class="field">
+            <label for="m2-name">에이전트 이름 (Agent Name)</label>
+            <input type="text" id="m2-name" data-testid="m2-name" placeholder="예: Pickle / Antigravity" required />
+          </div>
+          <div class="field">
+            <label for="m2-score">목표 점수 (80 ~ 100)</label>
+            <input type="number" id="m2-score" data-testid="m2-score" min="0" max="100" placeholder="85" required />
+          </div>
+          <div class="field">
+            <label for="m2-mode">실행 모드 (Mode)</label>
+            <select id="m2-mode" data-testid="m2-mode">
+              <option value="">-- 선택하세요 --</option>
+              <option value="manual">Manual</option>
+              <option value="assisted">Assisted</option>
+              <option value="autonomous">Autonomous</option>
+            </select>
+          </div>
+          <div class="field checkbox-field">
+            <label>
+              <input type="checkbox" id="m2-agree" data-testid="m2-agree" />
+              <span>테스트 프로토콜에 동의합니다 (Agree)</span>
+            </label>
+          </div>
+          <div class="field full-span">
+            <button type="submit" class="btn btn-primary" id="m2-submit" data-testid="m2-submit">
+              폼 제출 (Submit Form)
+            </button>
+          </div>
+        </form>
+        <p class="feedback" id="m2-feedback" data-testid="m2-feedback"></p>
+      </article>
+
+      <!-- Mission 3 -->
+      <article class="card mission-card" id="mission-3" data-testid="mission-3" data-status="pending">
+        <div class="card-header">
+          <div>
+            <span class="mission-num">MISSION 03</span>
+            <h2>비동기 대기 &amp; 동적 토큰 검증 (Async DOM)</h2>
+          </div>
+          <span class="status-badge" id="m3-badge" data-testid="m3-status">대기 중</span>
+        </div>
+        <p class="mission-desc">
+          <strong>토큰 발급</strong> 버튼을 누르고 약 1초 뒤 서버에서 내려온 코드를 읽어 아래 입력창에 입력한 뒤 <strong>검증하기</strong>를 누르세요.
+        </p>
+        <div class="mission-body">
+          <div class="row-controls">
+            <button type="button" class="btn btn-secondary" id="m3-fetch" data-testid="m3-fetch">
+              토큰 발급 (Fetch Token)
+            </button>
+            <div class="token-box" id="m3-token-display" data-testid="m3-token-display" aria-live="polite">
+              아직 발급되지 않음
+            </div>
+          </div>
+          <div class="row-controls mt-12">
+            <input type="text" id="m3-input" data-testid="m3-input" placeholder="발급된 토큰 입력 (예: AGY-1A2B)" />
+            <button type="button" class="btn btn-primary" id="m3-verify" data-testid="m3-verify">
+              검증하기 (Verify Token)
+            </button>
+          </div>
+        </div>
+        <p class="feedback" id="m3-feedback" data-testid="m3-feedback"></p>
+      </article>
+
+      <!-- Mission 4 -->
+      <article class="card mission-card" id="mission-4" data-testid="mission-4" data-status="pending">
+        <div class="card-header">
+          <div>
+            <span class="mission-num">MISSION 04</span>
+            <h2>모달 다이얼로그 제어 (Modal Dialog)</h2>
+          </div>
+          <span class="status-badge" id="m4-badge" data-testid="m4-status">대기 중</span>
+        </div>
+        <p class="mission-desc">
+          <strong>모달 열기</strong> 버튼을 클릭해 팝업을 띄운 뒤, 입력창에 정확히 <code>CONFIRM</code> 을 입력하고 승인 버튼을 누르세요.
+        </p>
+        <div class="mission-body row-controls">
+          <button type="button" class="btn btn-primary" id="m4-open-modal" data-testid="m4-open-modal">
+            모달 열기 (Open Modal)
+          </button>
+        </div>
+        <p class="feedback" id="m4-feedback" data-testid="m4-feedback"></p>
+      </article>
+
+      <!-- Mission 5 -->
+      <article class="card mission-card" id="mission-5" data-testid="mission-5" data-status="pending">
+        <div class="card-header">
+          <div>
+            <span class="mission-num">MISSION 05</span>
+            <h2>테이블 검색 &amp; 특정 행 조작 (Table Filter &amp; Action)</h2>
+          </div>
+          <span class="status-badge" id="m5-badge" data-testid="m5-status">대기 중</span>
+        </div>
+        <p class="mission-desc">
+          아래 테이블에서 역할(Role)이 <strong>ADMIN</strong> 인 사용자(<code>sera.park</code>)를 찾아 해당 행의 <strong>Authorize</strong> 버튼을 클릭하세요.
+        </p>
+        <div class="mission-body">
+          <input type="search" id="m5-search" data-testid="m5-search" placeholder="이름 또는 역할 검색 (예: ADMIN, sera)..." class="search-input" />
+          <div class="table-wrap">
+            <table class="data-table" data-testid="m5-table">
+              <thead>
+                <tr>
+                  <th>사용자 (User)</th>
+                  <th>부서 (Team)</th>
+                  <th>역할 (Role)</th>
+                  <th>동작 (Action)</th>
+                </tr>
+              </thead>
+              <tbody id="m5-tbody">
+                <tr data-user="minsu.kim" data-role="VIEWER">
+                  <td>minsu.kim</td>
+                  <td>Design</td>
+                  <td><span class="role-chip">VIEWER</span></td>
+                  <td><button type="button" class="btn btn-sm btn-ghost m5-row-btn" data-user="minsu.kim" data-role="VIEWER" data-testid="m5-auth-minsu">Authorize</button></td>
+                </tr>
+                <tr data-user="jihoon.lee" data-role="EDITOR">
+                  <td>jihoon.lee</td>
+                  <td>Product</td>
+                  <td><span class="role-chip">EDITOR</span></td>
+                  <td><button type="button" class="btn btn-sm btn-ghost m5-row-btn" data-user="jihoon.lee" data-role="EDITOR" data-testid="m5-auth-jihoon">Authorize</button></td>
+                </tr>
+                <tr data-user="sera.park" data-role="ADMIN">
+                  <td>sera.park</td>
+                  <td>Platform</td>
+                  <td><span class="role-chip role-admin">ADMIN</span></td>
+                  <td><button type="button" class="btn btn-sm btn-primary m5-row-btn" data-user="sera.park" data-role="ADMIN" data-testid="m5-auth-sera">Authorize</button></td>
+                </tr>
+                <tr data-user="hana.choi" data-role="GUEST">
+                  <td>hana.choi</td>
+                  <td>Marketing</td>
+                  <td><span class="role-chip">GUEST</span></td>
+                  <td><button type="button" class="btn btn-sm btn-ghost m5-row-btn" data-user="hana.choi" data-role="GUEST" data-testid="m5-auth-hana">Authorize</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p class="feedback" id="m5-feedback" data-testid="m5-feedback"></p>
+      </article>
+
+      <!-- Scroll spacer to ensure Mission 6 requires scrolling on typical viewports -->
+      <div class="scroll-spacer" aria-hidden="true">
+        <span>↓ 아래로 스크롤하여 Mission 6를 완료하세요 (Scroll down for Mission 6) ↓</span>
+      </div>
+
+      <!-- Mission 6 -->
+      <article class="card mission-card" id="mission-6" data-testid="mission-6" data-status="pending">
+        <div class="card-header">
+          <div>
+            <span class="mission-num">MISSION 06</span>
+            <h2>스크롤 이동 &amp; 최종 서버 제출 (Scroll &amp; Final Submit)</h2>
+          </div>
+          <span class="status-badge" id="m6-badge" data-testid="m6-status">대기 중</span>
+        </div>
+        <p class="mission-desc">
+          체크박스를 선택한 뒤 <strong>최종 리포트 제출</strong> 버튼을 눌러 서버 검증 영수증을 발급받으세요.
+        </p>
+        <div class="mission-body">
+          <label class="checkbox-inline">
+            <input type="checkbox" id="m6-ack" data-testid="m6-ack" />
+            <span>모든 제어 테스트를 완료했음을 확인합니다 (Acknowledge completion)</span>
+          </label>
+          <div class="row-controls mt-12">
+            <button type="button" class="btn btn-success" id="m6-finish" data-testid="m6-finish">
+              최종 리포트 제출 (Submit Final Report)
+            </button>
+          </div>
+          <div class="receipt-box hidden" id="m6-receipt" data-testid="m6-receipt"></div>
+        </div>
+        <p class="feedback" id="m6-feedback" data-testid="m6-feedback"></p>
+      </article>
+    </section>
+
+    <!-- Right Column: Live Agent Telemetry & Signal Inspector -->
+    <aside class="telemetry-col" aria-label="Agent Telemetry Inspector">
+      <div class="card telemetry-card">
+        <div class="card-header">
+          <div>
+            <span class="mission-num">TELEMETRY</span>
+            <h2>에이전트 제어 감지기</h2>
+          </div>
+          <button type="button" class="btn btn-sm btn-ghost" id="export-json-btn" data-testid="export-json">
+            JSON 복사
+          </button>
+        </div>
+
+        <div class="signal-grid">
+          <div class="signal-item">
+            <span class="signal-label">navigator.webdriver</span>
+            <strong id="sig-webdriver" data-testid="sig-webdriver">-</strong>
+          </div>
+          <div class="signal-item">
+            <span class="signal-label">isTrusted 비율</span>
+            <strong id="sig-trusted" data-testid="sig-trusted">0 / 0</strong>
+          </div>
+          <div class="signal-item">
+            <span class="signal-label">마지막 좌표 (x, y)</span>
+            <strong id="sig-coords" data-testid="sig-coords">-</strong>
+          </div>
+          <div class="signal-item">
+            <span class="signal-label">평균 키 입력 간격</span>
+            <strong id="sig-key-cadence" data-testid="sig-key-cadence">-</strong>
+          </div>
+          <div class="signal-item full-span">
+            <span class="signal-label">Viewport / User-Agent</span>
+            <strong id="sig-env" class="mono-sm">-</strong>
+          </div>
+        </div>
+
+        <div class="log-header">
+          <span>실시간 인터랙션 로그 (최근 25건)</span>
+          <button type="button" class="btn-link" id="clear-log-btn">지우기</button>
+        </div>
+        <ul class="event-log" id="event-log" data-testid="event-log">
+          <li class="log-empty">페이지와 상호작용하면 이벤트가 기록됩니다.</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Modal for Mission 4 -->
+  <div class="modal-backdrop hidden" id="m4-backdrop" role="dialog" aria-modal="true" aria-labelledby="m4-modal-title" data-testid="m4-modal">
+    <div class="modal-panel">
+      <h3 id="m4-modal-title">보안 제어 확인 (Security Confirmation)</h3>
+      <p>모달 제어를 검증하려면 아래에 <code>CONFIRM</code> 을 입력하세요.</p>
+      <input type="text" id="m4-modal-input" data-testid="m4-modal-input" placeholder="CONFIRM" autocomplete="off" />
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="m4-modal-cancel" data-testid="m4-modal-cancel">취소</button>
+        <button type="button" class="btn btn-primary" id="m4-modal-confirm" data-testid="m4-modal-confirm">승인 (Confirm)</button>
+      </div>
+      <p class="feedback" id="m4-modal-feedback"></p>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

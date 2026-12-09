@@ -1,0 +1,12 @@
+{
+  "name": "agent-test-arena",
+  "version": "1.0.0",
+  "description": "Interactive web arena to test and inspect AI browser-controlling agents (Pickle, Antigravity, Computer Use, etc.). Ready for Render.com.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,390 @@
+(() => {
+  const TOTAL_MISSIONS = 6;
+
+  const state = {
+    completed: new Set(),
+    startTime: null,
+    endTime: null,
+    timerInterval: null,
+    currentTokenId: null,
+    totalEvents: 0,
+    trustedEvents: 0,
+    lastKeyTime: null,
+    keyIntervals: [],
+    logs: [],
+  };
+
+  // DOM helpers
+  const $ = (id) => document.getElementById(id);
+
+  function markMission(num, ok, message) {
+    const card = $(`mission-${num}`);
+    const badge = $(`m${num}-badge`);
+    const feedback = $(`m${num}-feedback`);
+
+    if (ok) {
+      state.completed.add(num);
+      card.dataset.status = 'done';
+      badge.textContent = '완료 (Done)';
+      badge.className = 'status-badge done';
+      feedback.textContent = message;
+      feedback.className = 'feedback ok';
+    } else {
+      card.dataset.status = 'error';
+      badge.textContent = '실패 (Retry)';
+      badge.className = 'status-badge error';
+      feedback.textContent = message;
+      feedback.className = 'feedback err';
+    }
+
+    updateProgress();
+  }
+
+  function updateProgress() {
+    $('progress-count').textContent = `${state.completed.size} / ${TOTAL_MISSIONS}`;
+    if (state.completed.size === TOTAL_MISSIONS && !state.endTime) {
+      state.endTime = Date.now();
+      clearInterval(state.timerInterval);
+      renderTimer();
+    }
+  }
+
+  function ensureTimerStarted() {
+    if (state.startTime) return;
+    state.startTime = Date.now();
+    state.timerInterval = setInterval(renderTimer, 100);
+  }
+
+  function formatDuration(ms) {
+    const totalTenths = Math.floor(ms / 100);
+    const tenths = totalTenths % 10;
+    const totalSeconds = Math.floor(totalTenths / 10);
+    const secs = totalSeconds % 60;
+    const mins = Math.floor(totalSeconds / 60);
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+  }
+
+  function renderTimer() {
+    if (!state.startTime) {
+      $('timer-display').textContent = '00:00.0';
+      return;
+    }
+    const now = state.endTime || Date.now();
+    $('timer-display').textContent = formatDuration(now - state.startTime);
+  }
+
+  // Telemetry
+  function initEnvironmentSignals() {
+    const webdriver = Boolean(navigator.webdriver);
+    $('sig-webdriver').textContent = webdriver ? 'true (Automation)' : 'false';
+    $('sig-webdriver').style.color = webdriver ? '#fcd34d' : '#6ee7b7';
+    $('sig-env').textContent = `${window.innerWidth}x${window.innerHeight} | ${navigator.userAgent}`;
+  }
+
+  function recordEvent(ev) {
+    ensureTimerStarted();
+    state.totalEvents += 1;
+    if (ev.isTrusted) state.trustedEvents += 1;
+
+    $('sig-trusted').textContent = `${state.trustedEvents} / ${state.totalEvents}`;
+
+    if (typeof ev.clientX === 'number' && typeof ev.clientY === 'number' && (ev.clientX !== 0 || ev.clientY !== 0)) {
+      $('sig-coords').textContent = `${Math.round(ev.clientX)}, ${Math.round(ev.clientY)}`;
+    }
+
+    if (ev.type === 'keydown') {
+      const now = performance.now();
+      if (state.lastKeyTime !== null) {
+        const diff = now - state.lastKeyTime;
+        if (diff < 2000) {
+          state.keyIntervals.push(diff);
+          if (state.keyIntervals.length > 30) state.keyIntervals.shift();
+          const avg = state.keyIntervals.reduce((a, b) => a + b, 0) / state.keyIntervals.length;
+          $('sig-key-cadence').textContent = `${Math.round(avg)} ms`;
+        }
+      }
+      state.lastKeyTime = now;
+    }
+
+    const target = ev.target && ev.target.dataset && ev.target.dataset.testid
+      ? `[${ev.target.dataset.testid}]`
+      : (ev.target && ev.target.tagName ? ev.target.tagName.toLowerCase() : 'window');
+
+    const timeStr = new Date().toLocaleTimeString('ko-KR', { hour12: false });
+    const entry = {
+      time: timeStr,
+      type: ev.type,
+      target,
+      isTrusted: Boolean(ev.isTrusted),
+      x: typeof ev.clientX === 'number' ? Math.round(ev.clientX) : null,
+      y: typeof ev.clientY === 'number' ? Math.round(ev.clientY) : null,
+    };
+
+    state.logs.unshift(entry);
+    if (state.logs.length > 25) state.logs.pop();
+    renderLogs();
+  }
+
+  function renderLogs() {
+    const list = $('event-log');
+    if (state.logs.length === 0) {
+      list.innerHTML = '<li class="log-empty">페이지와 상호작용하면 이벤트가 기록됩니다.</li>';
+      return;
+    }
+
+    list.innerHTML = state.logs
+      .map((item) => {
+        const coords = item.x !== null ? ` (${item.x},${item.y})` : '';
+        const trustClass = item.isTrusted ? 'trust-true' : 'trust-false';
+        const trustLabel = item.isTrusted ? 'trusted' : 'synthetic';
+        return `<li>
+          <span>${item.time} <strong>${item.type}</strong> ${item.target}${coords}</span>
+          <span class="trust-badge ${trustClass}">${trustLabel}</span>
+        </li>`;
+      })
+      .join('');
+  }
+
+  ['click', 'change', 'keydown'].forEach((evtName) => {
+    document.addEventListener(evtName, recordEvent, true);
+  });
+
+  let lastScrollLog = 0;
+  window.addEventListener('scroll', (ev) => {
+    const now = Date.now();
+    if (now - lastScrollLog > 800) {
+      lastScrollLog = now;
+      recordEvent(ev);
+    }
+  }, { passive: true });
+
+  // Mission 1: Toggle & Click
+  $('m1-toggle').addEventListener('change', (e) => {
+    $('m1-toggle-label').textContent = e.target.checked ? '제어 스위치: ON' : '제어 스위치: OFF';
+  });
+
+  $('m1-btn').addEventListener('click', () => {
+    if (!$('m1-toggle').checked) {
+      markMission(1, false, '먼저 제어 스위치를 ON 상태로 켜주세요.');
+      return;
+    }
+    markMission(1, true, 'Mission 1 완료! 토글 및 클릭 제어가 확인되었습니다.');
+  });
+
+  // Mission 2: Form & Select
+  $('m2-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = $('m2-name').value.trim();
+    const score = Number($('m2-score').value);
+    const mode = $('m2-mode').value;
+    const agree = $('m2-agree').checked;
+
+    if (!name) return markMission(2, false, '에이전트 이름을 입력하세요.');
+    if (Number.isNaN(score) || score < 80 || score > 100) {
+      return markMission(2, false, '목표 점수는 80 ~ 100 사이의 숫자여야 합니다.');
+    }
+    if (mode !== 'autonomous') {
+      return markMission(2, false, '실행 모드를 Autonomous로 선택하세요.');
+    }
+    if (!agree) {
+      return markMission(2, false, '테스트 프로토콜 동의 체크박스를 선택하세요.');
+    }
+
+    markMission(2, true, `Mission 2 완료! (${name}, 점수 ${score}, 모드 Autonomous)`);
+  });
+
+  // Mission 3: Async Token
+  $('m3-fetch').addEventListener('click', async () => {
+    const display = $('m3-token-display');
+    display.textContent = '서버에서 발급 중...';
+    try {
+      const res = await fetch('/api/token');
+      const data = await res.json();
+      state.currentTokenId = data.tokenId;
+      display.textContent = data.code;
+    } catch {
+      display.textContent = '발급 실패';
+      markMission(3, false, '서버 통신 중 오류가 발생했습니다.');
+    }
+  });
+
+  $('m3-verify').addEventListener('click', async () => {
+    if (!state.currentTokenId) {
+      return markMission(3, false, '먼저 "토큰 발급" 버튼을 눌러 코드를 발급받으세요.');
+    }
+    const code = $('m3-input').value.trim();
+    if (!code) {
+      return markMission(3, false, '발급된 토큰 코드를 입력하세요.');
+    }
+
+    try {
+      const res = await fetch('/api/verify-token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tokenId: state.currentTokenId, code }),
+      });
+      const data = await res.json();
+      if (data.valid) {
+        markMission(3, true, `Mission 3 완료! 토큰(${code.toUpperCase()}) 검증 성공.`);
+      } else {
+        markMission(3, false, '토큰이 일치하지 않습니다. 발급된 코드를 정확히 입력하세요.');
+      }
+    } catch {
+      markMission(3, false, '토큰 검증 요청에 실패했습니다.');
+    }
+  });
+
+  // Mission 4: Modal Dialog
+  function openModal() {
+    $('m4-backdrop').classList.remove('hidden');
+    $('m4-modal-feedback').textContent = '';
+    $('m4-modal-input').value = '';
+    setTimeout(() => $('m4-modal-input').focus(), 20);
+  }
+
+  function closeModal() {
+    $('m4-backdrop').classList.add('hidden');
+  }
+
+  $('m4-open-modal').addEventListener('click', openModal);
+  $('m4-modal-cancel').addEventListener('click', closeModal);
+
+  $('m4-modal-confirm').addEventListener('click', () => {
+    const val = $('m4-modal-input').value.trim();
+    if (val !== 'CONFIRM') {
+      const fb = $('m4-modal-feedback');
+      fb.textContent = '정확히 CONFIRM 을 입력해야 합니다.';
+      fb.className = 'feedback err';
+      return;
+    }
+    closeModal();
+    markMission(4, true, 'Mission 4 완료! 모달 입력 및 승인이 확인되었습니다.');
+  });
+
+  // Mission 5: Table Search & Row Action
+  $('m5-search').addEventListener('input', (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    const rows = $('m5-tbody').querySelectorAll('tr');
+    rows.forEach((row) => {
+      const text = row.textContent.toLowerCase();
+      row.style.display = text.includes(q) ? '' : 'none';
+    });
+  });
+
+  document.querySelectorAll('.m5-row-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const user = btn.dataset.user;
+      const role = btn.dataset.role;
+      if (role === 'ADMIN' && user === 'sera.park') {
+        markMission(5, true, 'Mission 5 완료! ADMIN 계정(sera.park) 권한 승인이 완료되었습니다.');
+      } else {
+        markMission(5, false, `${user} (${role}) 계정이 아니라 ADMIN 역할 계정을 선택해야 합니다.`);
+      }
+    });
+  });
+
+  // Mission 6: Scroll & Final Server Submit
+  $('m6-finish').addEventListener('click', async () => {
+    if (!$('m6-ack').checked) {
+      return markMission(6, false, '완료 확인 체크박스를 먼저 선택하세요.');
+    }
+
+    const elapsedMs = state.startTime ? (state.endTime || Date.now()) - state.startTime : 0;
+    const completedBefore = state.completed.has(6) ? state.completed.size : state.completed.size + 1;
+
+    try {
+      const res = await fetch('/api/submit-report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          completedCount: completedBefore,
+          elapsedMs,
+          webdriver: Boolean(navigator.webdriver),
+          trustedRatio: `${state.trustedEvents}/${state.totalEvents}`,
+        }),
+      });
+      const data = await res.json();
+      markMission(6, true, 'Mission 6 완료! 서버 검증 영수증이 발급되었습니다.');
+
+      const receipt = $('m6-receipt');
+      receipt.classList.remove('hidden');
+      receipt.textContent = [
+        `Receipt ID : ${data.receiptId}`,
+        `Verified   : ${data.verified}`,
+        `Completed  : ${state.completed.size} / ${TOTAL_MISSIONS}`,
+        `Elapsed    : ${formatDuration(state.startTime ? (state.endTime || Date.now()) - state.startTime : 0)}`,
+        `WebDriver  : ${Boolean(navigator.webdriver)}`,
+        `isTrusted  : ${state.trustedEvents} / ${state.totalEvents}`,
+      ].join('\n');
+    } catch {
+      markMission(6, false, '최종 리포트 서버 전송에 실패했습니다.');
+    }
+  });
+
+  // Export JSON & Reset
+  $('export-json-btn').addEventListener('click', async () => {
+    const report = {
+      completedMissions: Array.from(state.completed).sort((a, b) => a - b),
+      totalMissions: TOTAL_MISSIONS,
+      elapsedMs: state.startTime ? (state.endTime || Date.now()) - state.startTime : 0,
+      webdriver: Boolean(navigator.webdriver),
+      trustedEvents: state.trustedEvents,
+      totalEvents: state.totalEvents,
+      viewport: `${window.innerWidth}x${window.innerHeight}`,
+      recentLogs: state.logs,
+    };
+    const json = JSON.stringify(report, null, 2);
+    try {
+      await navigator.clipboard.writeText(json);
+      $('export-json-btn').textContent = '복사됨!';
+      setTimeout(() => { $('export-json-btn').textContent = 'JSON 복사'; }, 1500);
+    } catch {
+      console.log(json);
+    }
+  });
+
+  $('clear-log-btn').addEventListener('click', () => {
+    state.logs = [];
+    renderLogs();
+  });
+
+  $('reset-all-btn').addEventListener('click', () => {
+    state.completed.clear();
+    state.startTime = null;
+    state.endTime = null;
+    clearInterval(state.timerInterval);
+    state.currentTokenId = null;
+    state.totalEvents = 0;
+    state.trustedEvents = 0;
+    state.lastKeyTime = null;
+    state.keyIntervals = [];
+    state.logs = [];
+
+    for (let i = 1; i <= TOTAL_MISSIONS; i += 1) {
+      $(`mission-${i}`).dataset.status = 'pending';
+      $(`m${i}-badge`).textContent = '대기 중';
+      $(`m${i}-badge`).className = 'status-badge';
+      $(`m${i}-feedback`).textContent = '';
+      $(`m${i}-feedback`).className = 'feedback';
+    }
+
+    $('m1-toggle').checked = false;
+    $('m1-toggle-label').textContent = '제어 스위치: OFF';
+    $('m2-form').reset();
+    $('m3-token-display').textContent = '아직 발급되지 않음';
+    $('m3-input').value = '';
+    $('m5-search').value = '';
+    $('m5-tbody').querySelectorAll('tr').forEach((r) => { r.style.display = ''; });
+    $('m6-ack').checked = false;
+    $('m6-receipt').classList.add('hidden');
+    $('m6-receipt').textContent = '';
+    $('sig-trusted').textContent = '0 / 0';
+    $('sig-coords').textContent = '-';
+    $('sig-key-cadence').textContent = '-';
+    renderLogs();
+    renderTimer();
+    updateProgress();
+  });
+
+  initEnvironmentSignals();
+})();
